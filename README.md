@@ -88,26 +88,6 @@ Use Node.js 20 or newer.
 
 The server intentionally binds to localhost. Do not change `HOST` or remove the host guard to expose the application to a LAN or the public internet.
 
-## Private evidence storage
-
-For local development, AVENOR can store evidence files in a private directory outside the static asset folders. For production mode, configure a **private** Supabase Storage bucket and set these server-side environment variables:
-
-```env
-SUPABASE_SERVICE_ROLE_KEY=
-SUPABASE_PRIVATE_EVIDENCE_BUCKET=avenor-private-evidence
-```
-
-The service-role key must never be placed in browser code, committed to Git, or shared in chat. Do not enable public bucket access.
-
-Existing local evidence files are not automatically moved to Supabase Storage. Back them up, run the migration utility in dry-run mode, inspect its output, and only then run the explicit apply mode:
-
-```bash
-npm run migrate-evidence
-npm run migrate-evidence -- --apply
-```
-
-Keep the local backup until every migrated file has been verified. File signature checks and SHA-256 integrity checks are not malware scanning.
-
 ## Optional intelligence provider credentials
 
 Add only the provider keys you are authorised to use to the private server `.env` file.
