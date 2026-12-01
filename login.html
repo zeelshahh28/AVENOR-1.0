@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#091321"><title>Sign in | AVENOR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css"><link rel="stylesheet" href="css/login.css">
+  <script src="js/login.js" defer></script>
+</head>
+<body class="login-page">
+  <main class="login-shell">
+    <section class="login-story" aria-label="AVENOR platform introduction">
+      <a class="login-brand" href="/login.html"><span class="brand-mark">A</span><span>AVENOR</span></a>
+      <div class="login-story-copy">
+        <p class="eyebrow">PRIVATE INTELLIGENCE WORKSPACE</p>
+        <h1>Security intelligence, <span>clearly connected.</span></h1>
+        <p>A focused workspace to investigate threats, understand infrastructure and turn evidence into confident decisions.</p>
+        <div class="login-capabilities">
+          <div><span>01</span><p><strong>Threat intelligence</strong><small>Reputation and indicator context</small></p></div>
+          <div><span>02</span><p><strong>Network intelligence</strong><small>Infrastructure and DNS context</small></p></div>
+          <div><span>03</span><p><strong>Analyst workspace</strong><small>Evidence-led AI assistance</small></p></div>
+        </div>
+      </div>
+      <p class="login-footnote">EXPLORE. UNDERSTAND. BUILD.</p>
+    </section>
+    <section class="login-form-panel">
+      <div class="login-form-wrap">
+        <div class="login-mobile-brand"><span class="brand-mark">A</span><span>AVENOR</span></div>
+        <p class="eyebrow">SECURE WORKSPACE</p>
+        <h2>Sign in to AVENOR</h2>
+        <p class="login-subtitle">Access your private intelligence workspace.</p>
+        <form id="login-form" autocomplete="on">
+          <label for="email">Email address</label>
+          <input id="email" name="email" type="email" autocomplete="username" placeholder="you@example.com" required>
+          <label for="password">Password</label>
+          <div class="password-field"><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required><button type="button" id="toggle-password" aria-label="Show password">Show</button></div>
+          <p id="login-error" class="login-error" role="alert" hidden></p>
+          <button class="button button-primary login-submit" type="submit"><span>Sign in</span><span aria-hidden="true">→</span></button>
+        </form>
+        <div class="login-register-toggle" hidden><span>New to AVENOR?</span> <button type="button" id="show-register">Create an account</button></div>
+        <form id="register-form" autocomplete="on" hidden>
+          <p class="login-register-heading">Create your AVENOR account</p>
+          <label for="register-email">Email address</label>
+          <input id="register-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+          <label for="register-password">Password</label>
+          <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="Create a strong password" aria-describedby="password-requirements" required>
+          <div class="password-requirements" id="password-requirements" aria-live="polite">
+            <p class="password-requirements-title">Your password must contain:</p>
+            <ul>
+              <li data-rule="length"><span class="rule-indicator"></span>At least 12 characters</li>
+              <li data-rule="upper"><span class="rule-indicator"></span>One uppercase letter (A–Z)</li>
+              <li data-rule="lower"><span class="rule-indicator"></span>One lowercase letter (a–z)</li>
+              <li data-rule="number"><span class="rule-indicator"></span>One number (0–9)</li>
+              <li data-rule="special"><span class="rule-indicator"></span>One special character (!@#$…)</li>
+            </ul>
+          </div>
+          <p id="register-message" class="login-error" role="status" hidden></p>
+          <button class="button button-primary login-submit" type="submit"><span>Create account</span><span aria-hidden="true">→</span></button>
+          <button class="login-back" type="button" id="show-login">Back to sign in</button>
+        </form>
+        <div class="login-security"><span class="security-dot"></span><span>Private single-user access</span><span class="security-separator">·</span><span>Session protected</span></div>
+      </div>
+      <footer class="login-form-footer">AVENOR <span>·</span> PRIVATE ANALYST WORKSPACE</footer>
+    </section>
+  </main>
+</body>
+</html>

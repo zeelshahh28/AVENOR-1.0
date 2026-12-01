@@ -1,0 +1,22 @@
+{
+  "javascript_syntax": {
+    "server.js": "passed",
+    "js/organization.js": "passed",
+    "js/integrations.js": "passed",
+    "js/intelligence.js": "passed"
+  },
+  "static_security_checks": {
+    "postgres_session_store": "passed",
+    "single_active_session_registry_retained": "passed",
+    "per_account_integration_ownership": "passed",
+    "AES_256_GCM_integration_encryption": "passed",
+    "localhost_only_host_guard": "passed",
+    "legacy_shared_integration_file_removed": "passed"
+  },
+  "not_performed": [
+    "live Supabase/PostgreSQL integration test",
+    "two-account isolation test",
+    "concurrency/session restart test",
+    "penetration test"
+  ]
+}

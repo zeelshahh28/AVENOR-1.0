@@ -1,0 +1,8 @@
+{
+  "server.js": "passed: node --check",
+  "js/organization.js": "passed: node --check",
+  "js/login.js": "passed: node --check",
+  "js/auth-ui.js": "passed: node --check",
+  "js/intelligence.js": "passed: node --check",
+  "database_migrations": "inspected statically; not executed against live Supabase"
+}

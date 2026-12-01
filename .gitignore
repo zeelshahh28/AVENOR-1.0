@@ -1,0 +1,31 @@
+node_modules/
+.env
+.DS_Store
+npm-debug.log*
+
+.avenor-integrations.enc
+.avenor-sessions.json
+.avenor-sessions.json.tmp
+
+# Local PostgreSQL / database artifacts
+*.sql.backup
+
+# Private uploaded case evidence (never commit customer evidence)
+private-evidence/
+SECURITY-READINESS-RESULTS.json
+# Private certificates and credentials
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+
+# Environment-specific files
+.env.local
+.env.production
+.env.development
+
+*.crt
+*.cer
+*.cert
+*.der

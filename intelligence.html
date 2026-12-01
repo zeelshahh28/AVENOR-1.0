@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Investigate security indicators with AVENOR AI and external threat intelligence providers.">
+  <meta name="theme-color" content="#080f1c">
+  <title>AVENOR Intelligence — Security Investigation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/intelligence.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="AVENOR home"><span class="brand-mark">A</span><span>AVENOR</span></a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-label="Toggle navigation"><span></span><span></span></button>
+    <nav class="main-nav" aria-label="Main navigation"><a href="index.html">Home</a><a href="shop.html">API Library</a><a class="active" href="intelligence.html" aria-current="page">Intelligence</a><a href="network-lab.html">Network Lab</a><a href="integrations.html">Integrations</a><a href="index.html#platform">Platform</a><a href="index.html#about">About</a><a href="organization.html">Organization</a><button class="theme-toggle" type="button" aria-label="Switch colour theme"><span class="theme-icon">◐</span><span class="theme-label">Light mode</span></button></nav>
+  </header>
+
+  <main class="wrap intel-page">
+    <section class="library-intro intel-intro">
+      <p class="eyebrow"><span class="eyebrow-line"></span> AVENOR INTELLIGENCE</p>
+      <h1>Investigate with <span>clarity.</span></h1>
+      <p>Examine an IP address, domain, URL or file hash. Use an AI assistant, query specialist threat-intelligence services, or combine both to review the available evidence.</p>
+      <div class="intel-status-line"><span class="status-dot"></span><span id="service-status">Checking configured providers…</span></div>
+    </section>
+
+    <section class="intel-layout">
+      <form class="intel-form workspace-card" id="investigation-form">
+        <div class="workspace-heading"><div><p class="eyebrow">NEW INVESTIGATION</p><h2>What would you like to examine?</h2></div><span class="workspace-symbol">⌕</span></div>
+        <label class="intel-label" for="indicator-type">Indicator type</label>
+        <select id="indicator-type" name="type" class="intel-control">
+          <option value="ip">IP address</option><option value="domain">Domain</option><option value="url">Full URL</option><option value="hash">File hash (MD5 / SHA-1 / SHA-256)</option>
+        </select>
+        <label class="intel-label" for="indicator-value">Indicator</label>
+        <input class="intel-control" id="indicator-value" name="indicator" type="text" maxlength="2048" placeholder="e.g. 8.8.8.8" autocomplete="off" required>
+        <label class="intel-label" for="investigation-question">What do you want to know? <span class="optional-label">Optional</span></label>
+        <textarea class="intel-control intel-textarea" id="investigation-question" name="question" maxlength="1200" rows="3" placeholder="e.g. Explain the available evidence and suggest defensive next steps."></textarea>
+
+        <div class="intel-divider"></div>
+        <p class="intel-label">Choose your investigation method</p>
+        <div class="mode-options">
+          <label class="mode-option"><input type="radio" name="mode" value="ai"><span><strong>AI investigation</strong><small>Ask your selected AI to analyse the indicator and any context you provide.</small></span></label>
+          <label class="mode-option"><input type="radio" name="mode" value="apis"><span><strong>External APIs</strong><small>Query configured specialist threat-intelligence providers.</small></span></label>
+          <label class="mode-option"><input type="radio" name="mode" value="combined" checked><span><strong>Combined investigation</strong><small>Collect external evidence, then ask AI to interpret those results.</small></span></label>
+        </div>
+
+        <div class="provider-options" id="ai-options">
+          <label class="intel-label" for="ai-provider">AI provider</label>
+          <select id="ai-provider" name="provider" class="intel-control">
+            <option value="ollama">Ollama — Local</option><option value="lmstudio">LM Studio — Local</option><option value="llamacpp">llama.cpp — Local</option>
+          </select>
+          <p class="provider-hint" id="ai-provider-hint">Choose a local AI runtime. The selected runtime must be running on this computer.</p>
+        </div>
+
+        <div class="provider-options" id="api-options">
+          <p class="intel-label">External sources</p>
+          <div class="source-options">
+            <label><input type="checkbox" name="sources" value="virustotal" checked><span>VirusTotal</span><small id="status-virustotal">Checking…</small></label>
+            <label><input type="checkbox" name="sources" value="abuseipdb" checked><span>AbuseIPDB</span><small id="status-abuseipdb">Checking…</small></label>
+            <label><input type="checkbox" name="sources" value="urlhaus" checked><span>URLhaus</span><small id="status-urlhaus">Checking…</small></label>
+            <label><input type="checkbox" name="sources" value="otx" checked><span>AlienVault OTX</span><small id="status-otx">Checking…</small></label>
+            <label><input type="checkbox" name="sources" value="shodan" checked><span>Shodan</span><small id="status-shodan">Checking…</small></label>
+            <label><input type="checkbox" name="sources" value="threatfox" checked><span>ThreatFox</span><small id="status-threatfox">Checking…</small></label>
+            <label><input type="checkbox" name="sources" value="malwarebazaar" checked><span>MalwareBazaar</span><small id="status-malwarebazaar">Checking…</small></label>
+            <label><input type="checkbox" name="sources" value="ripestat" checked><span>RIPEstat</span><small id="status-ripestat">Checking…</small></label>
+          </div>
+          <p class="provider-hint">A source may not support every indicator type. Unsupported or unconfigured sources will be reported as unavailable.</p>
+        </div>
+
+        <button class="button button-primary intel-submit" id="investigate-button" type="submit">Start investigation <span>↗</span></button>
+        <p class="intel-form-note">Use this tool only for lawful, authorised defensive research. Provider results may be incomplete or delayed.</p>
+        <p class="intel-error" id="form-error" role="alert" hidden></p>
+      </form>
+
+      <aside class="intel-side">
+        <div class="workspace-card intel-guide"><p class="eyebrow">HOW IT WORKS</p><h2>Three ways to investigate.</h2><ol><li><strong>AI investigation</strong><span>Ask one configured AI provider to interpret the information you submit.</span></li><li><strong>External APIs</strong><span>Query connected services such as VirusTotal, AbuseIPDB and URLhaus.</span></li><li><strong>Combined</strong><span>Bring successful provider responses together for AI-assisted analysis.</span></li></ol></div>
+        <div class="intel-safety"><strong>Evidence, not certainty.</strong><p>A missing record does not prove an indicator is safe. AI output is an aid to investigation, not a confirmed verdict.</p></div>
+      </aside>
+    </section>
+
+    <section class="intel-results workspace-card" id="results-panel" hidden aria-live="polite">
+      <div class="workspace-heading"><div><p class="eyebrow">INVESTIGATION OUTPUT</p><h2 id="results-title">Investigation results</h2></div><button type="button" class="button button-secondary button-small" id="download-report" disabled>Export report (HTML)</button></div>
+      <p class="intel-results-meta" id="results-meta"></p><p class="history-description">Export a standalone, print-ready report. Open the downloaded HTML file and choose “Print / Save as PDF” to create a PDF copy.</p>
+      <section class="unified-assessment" id="unified-assessment" hidden aria-label="Unified intelligence assessment"></section>
+      <div id="source-results" class="source-results"></div>
+      <div id="ai-result" class="ai-result" hidden><div class="ai-result-heading"><span class="ai-mark">A</span><div><strong id="ai-result-provider">AI analysis</strong><small id="ai-result-model"></small></div></div><div class="ai-result-text" id="ai-result-text"></div></div>
+      <p class="intel-notice" id="results-notice"></p>
+    </section>
+
+    <section class="intel-dashboard workspace-card" id="investigation-dashboard" aria-labelledby="dashboard-title">
+      <div class="workspace-heading"><div><p class="eyebrow">WORKSPACE OVERVIEW</p><h2 id="dashboard-title">Investigation analytics</h2></div><span class="dashboard-period" id="workspace-storage-status">Checking workspace storage…</span></div>
+      <p class="dashboard-description">An overview of your saved investigation activity and provider responses. With PostgreSQL configured, your workspace is stored on the server and can be restored across browsers on this private installation.</p>
+      <div class="dashboard-metrics" id="dashboard-metrics" aria-live="polite"></div>
+      <div class="dashboard-grid">
+        <section class="dashboard-panel"><h3>Assessment distribution</h3><p>Saved investigations grouped by their recorded assessment.</p><div id="assessment-chart" class="dashboard-bars"></div></section>
+        <section class="dashboard-panel"><h3>Provider response rate</h3><p>Successful responses divided by saved investigations that included each provider.</p><div id="provider-chart" class="dashboard-bars"></div></section>
+        <section class="dashboard-panel dashboard-activity"><h3>Recent activity</h3><p>Investigations saved over the last seven calendar days.</p><div id="activity-chart" class="activity-chart"></div></section>
+      </div>
+      <p class="dashboard-empty" id="dashboard-empty" hidden>No saved investigations yet. Complete an investigation to start building your analytics.</p>
+      <p class="dashboard-footnote">Analytics are calculated from the latest saved investigations available to this workspace. Provider response rates here are not independent uptime measurements.</p>
+    </section>
+
+    <section class="intel-history workspace-card" id="investigation-history" aria-labelledby="history-title">
+      <div class="workspace-heading">
+        <div><p class="eyebrow">YOUR WORKSPACE</p><h2 id="history-title">Investigation history</h2></div>
+        <button type="button" class="button button-secondary button-small" id="clear-history">Clear history</button>
+      </div>
+      <p class="history-description">Your recent investigations are saved in this browser only. Reopen a report without querying providers again.</p>
+      <div class="history-tools">
+        <label class="history-search-label" for="history-search">Search investigations</label>
+        <input class="intel-control history-search" id="history-search" type="search" placeholder="Search by IP, domain, URL or assessment...">
+        <label class="history-filter-label" for="history-filter">Assessment</label>
+        <select class="intel-control history-filter" id="history-filter">
+          <option value="all">All assessments</option><option value="low">Low concern</option><option value="mixed">Mixed signals</option><option value="elevated">Elevated concern</option><option value="high">High priority</option><option value="insufficient">Insufficient evidence</option>
+        </select>
+        <button type="button" class="button button-secondary button-small" id="export-history">Export CSV</button>
+      </div>
+      <div id="history-count" class="history-count" aria-live="polite"></div>
+      <div class="history-compare-toolbar">
+        <span id="compare-selection-count" class="history-count">Select two investigations to compare.</span>
+        <button type="button" class="button button-primary button-small" id="compare-history" disabled>Compare selected</button>
+      </div>
+      <section id="history-comparison" class="history-comparison" hidden aria-live="polite" aria-labelledby="comparison-title"></section>
+      <div id="history-list" class="history-list" aria-live="polite"></div>
+      <p class="history-privacy">History is stored in PostgreSQL when configured; browser-local storage remains the fallback. Clearing browser site data does not remove successfully synchronized PostgreSQL records.</p>
+    </section>
+
+    <section class="intel-case-workspace workspace-card" id="case-workspace" aria-labelledby="case-title">
+      <div class="workspace-heading"><div><p class="eyebrow">ANALYST WORKSPACE</p><h2 id="case-title">Cases & evidence map</h2></div><span class="dashboard-period">Workspace cases</span></div>
+      <p class="dashboard-description">Group saved investigations into cases. Cases are persisted to PostgreSQL when configured, with browser-local storage retained as a fallback. The evidence map does not infer relationships between threats.</p>
+      <form id="case-create-form" class="case-create-form"><label class="intel-label" for="case-name">New case name</label><div class="case-create-row"><input class="intel-control" id="case-name" maxlength="90" placeholder="e.g. Suspicious infrastructure review" required><button class="button button-primary" type="submit">Create case</button></div></form>
+      <div class="case-workspace-grid"><div><h3 class="case-subheading">Your cases</h3><div id="case-list" class="case-list"></div></div><div><h3 class="case-subheading">Selected case</h3><div id="case-detail" class="case-detail"><p class="history-empty">Create or select a case to begin.</p></div></div></div>
+      <p class="history-privacy">This is a private single-user workspace. PostgreSQL synchronization is optional; export case backups regularly. This is not a multi-user SaaS workspace.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="wrap footer-main"><a class="brand" href="index.html"><span class="brand-mark">A</span><span>AVENOR</span></a><p>Explore. Understand. Build.</p><nav aria-label="Footer navigation"><a href="index.html">Home</a><a href="shop.html">API Library</a><a href="intelligence.html">Intelligence</a><a href="network-lab.html">Network Lab</a><a href="integrations.html">Integrations</a></nav></div><div class="wrap footer-bottom"><span>AI-assisted cybersecurity investigation and API discovery.</span><span>© 2026 AVENOR. All rights reserved.</span></div></footer>
+  <link rel="stylesheet" href="css/login.css">
+  <script src="js/auth-ui.js" defer></script>
+</body>
+</html>

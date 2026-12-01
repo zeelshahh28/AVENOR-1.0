@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore the AVENOR cybersecurity, networking and cloud API library.">
+  <meta name="theme-color" content="#080f1c">
+  <title>API Library — AVENOR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="data/free-api-library.js" defer></script>
+  <script src="js/bag.js" defer></script>
+  <script src="js/script.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="AVENOR home"><span class="brand-mark">A</span><span>AVENOR</span></a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-label="Toggle navigation"><span></span><span></span></button>
+    <nav class="main-nav" aria-label="Main navigation"><a href="index.html">Home</a><a class="active" href="shop.html" aria-current="page">API Library</a><a href="intelligence.html">Intelligence</a><a href="network-lab.html">Network Lab</a><a href="integrations.html">Integrations</a><a href="index.html#platform">Platform</a><a href="index.html#about">About</a><a href="organization.html">Organization</a><button class="theme-toggle" type="button" aria-label="Switch colour theme"><span class="theme-icon">◐</span><span class="theme-label">Light mode</span></button></nav>
+  </header>
+
+  <main class="wrap library-page">
+    <section class="library-intro">
+      <p class="eyebrow"><span class="eyebrow-line"></span> DISCOVER · EXPLORE · BUILD</p>
+      <h1>The AVENOR <span>API library.</span></h1>
+      <p>Explore a curated collection of tools across cybersecurity, networking and cloud security. Find a service, understand its purpose and continue to its official documentation.</p>
+      <div class="library-count"><span class="status-dot"></span><strong id="library-count">7</strong> APIs in the directory</div>
+    </section>
+
+    <section class="library-controls" aria-label="Search and filter APIs">
+      <div class="search-wrap"><span aria-hidden="true">⌕</span><input type="search" id="api-search" placeholder="Search by name, purpose or keyword..." aria-label="Search APIs"><kbd>SEARCH</kbd></div>
+      <label class="sort-wrap"><span>Sort by</span><select id="api-sort"><option value="default">Featured</option><option value="az">Name: A–Z</option><option value="za">Name: Z–A</option></select></label>
+    </section>
+
+    <section class="filter-row" aria-label="Filter by category">
+      <span class="filter-label">FILTER BY</span>
+      <div class="filter-container">
+        <button type="button" class="filter-btn active" data-category="all" aria-pressed="true">All APIs <span id="all-count">07</span></button>
+        <button type="button" class="filter-btn" data-category="cybersecurity" aria-pressed="false">Cybersecurity</button>
+        <button type="button" class="filter-btn" data-category="networking" aria-pressed="false">Networking</button>
+        <button type="button" class="filter-btn" data-category="cloud-security" aria-pressed="false">Cloud security</button>
+      </div>
+    </section>
+
+    <section class="directory-section" id="items" aria-labelledby="items-heading">
+      <div class="directory-heading"><div><p class="eyebrow">THE DIRECTORY</p><h2 id="items-heading">Explore available APIs</h2></div><p id="results-label">Showing all available tools</p></div>
+      <div class="api-grid" id="api-container" aria-live="polite"></div>
+      <p class="empty-state" id="empty-state" hidden>No APIs match your search. Try another keyword or category.</p>
+      <button type="button" class="button button-outline load-more-button" id="load-more" hidden>Load more APIs <span>↓</span></button>
+    </section>
+
+    <section class="workspace-grid">
+      <div class="workspace-card" id="favorites-panel"><div class="workspace-heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h2>Saved APIs</h2></div><span class="workspace-symbol">☆</span></div><p class="workspace-description">Keep useful tools close by. Select the star on any API card to save it here.</p><div id="favorites-list" class="mini-list"><p class="muted-note">Your saved APIs will appear here.</p></div></div>
+      <div class="workspace-card"><div class="workspace-heading"><div><p class="eyebrow">SHORTLIST</p><h2>Selected APIs</h2></div><span class="workspace-symbol">＋</span></div><p class="workspace-description">Add APIs to your shortlist while you research options.</p><div id="bag-contents"><p class="muted-note">Your shortlist is empty.</p></div></div>
+      <div class="workspace-card"><div class="workspace-heading"><div><p class="eyebrow">YOUR ACTIVITY</p><h2>Recently viewed</h2></div><span class="workspace-symbol">↺</span></div><p class="workspace-description">Pick up where you left off.</p><div id="recent-list" class="mini-list"><p class="muted-note">APIs you view will appear here.</p></div></div>
+    </section>
+  </main>
+
+  <dialog class="detail-dialog" id="api-dialog" aria-labelledby="dialog-title">
+    <button class="dialog-close" type="button" aria-label="Close details">×</button>
+    <div id="dialog-content"></div>
+  </dialog>
+
+  <footer class="site-footer"><div class="wrap footer-main"><a class="brand" href="index.html"><span class="brand-mark">A</span><span>AVENOR</span></a><p>Explore. Understand. Build.</p><nav aria-label="Footer navigation"><a href="index.html">Home</a><a href="shop.html">API Library</a><a href="intelligence.html">Intelligence</a><a href="index.html#about">About</a></nav></div><div class="wrap footer-bottom"><span>A cybersecurity and digital intelligence API discovery platform.</span><span>© 2026 AVENOR. All rights reserved.</span></div></footer>
+  <link rel="stylesheet" href="css/login.css">
+  <script src="js/auth-ui.js" defer></script>
+</body>
+</html>

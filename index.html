@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Discover cybersecurity, networking and cloud APIs with AVENOR.">
+  <meta name="theme-color" content="#080f1c">
+  <title>AVENOR — Explore the tools behind digital security</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="data/free-api-library.js" defer></script>
+  <script src="js/script.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="AVENOR home"><span class="brand-mark">A</span><span>AVENOR</span></a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-label="Toggle navigation"><span></span><span></span></button>
+    <nav class="main-nav" aria-label="Main navigation"><a class="active" href="index.html" aria-current="page">Home</a><a href="shop.html">API Library</a><a href="intelligence.html">Intelligence</a><a href="network-lab.html">Network Lab</a><a href="integrations.html">Integrations</a><a href="index.html#platform">Platform</a><a href="index.html#about">About</a><a href="organization.html">Organization</a><button class="theme-toggle" type="button" aria-label="Switch colour theme"><span class="theme-icon">◐</span><span class="theme-label">Light mode</span></button></nav>
+  </header>
+
+  <main>
+    <section class="hero wrap">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-line"></span> CYBERSECURITY · NETWORKING · INTELLIGENCE</p>
+        <h1>See the digital world <span>differently.</span></h1>
+        <p class="hero-lede">Discover useful APIs for cybersecurity, networking and cloud infrastructure. Find the right tools, understand what they do and take your next project further.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="shop.html">Explore API library <span aria-hidden="true">↗</span></a>
+          <a class="button button-quiet" href="#platform">Discover AVENOR</a>
+        </div>
+        <div class="hero-proof"><span class="status-dot"></span> A focused directory for the security-minded</div>
+      </div>
+      <div class="hero-visual">
+        <div class="visual-glow"></div>
+        <img src="images/avenor-network.png" alt="Abstract digital network visualization representing connected systems and cybersecurity">
+        <div class="visual-caption"><span class="caption-pulse"></span><span>CONNECTED. INFORMED. SECURE.</span></div>
+      </div>
+    </section>
+
+    <section class="metrics wrap" aria-label="API library overview">
+      <div class="metric"><strong id="metric-total">07</strong><span>Curated APIs</span></div>
+      <div class="metric"><strong>03</strong><span>Technology domains</span></div>
+      <div class="metric"><strong>01</strong><span>Unified investigation workspace</span></div>
+      <div class="metric metric-note"><span>Discover tools. Correlate evidence. Make informed decisions.</span></div>
+    </section>
+
+    <section class="section wrap" id="platform">
+      <div class="section-heading">
+        <div><p class="eyebrow">EXPLORE THE ECOSYSTEM</p><h2>Find tools for the work <span>that matters.</span></h2></div>
+        <p>Explore a structured ecosystem of security, network and infrastructure tools — with clear paths from discovery to investigation.</p>
+      </div>
+      <div class="category-grid">
+        <a class="category-card category-cyber" href="shop.html?category=cybersecurity"><span class="category-index">01 / SECURITY</span><span class="category-icon">⌁</span><h3>Cybersecurity</h3><p>Threat intelligence, malicious URL research and IP reputation.</p><span class="category-link">Explore category <b>↗</b></span></a>
+        <a class="category-card category-network" href="shop.html?category=networking"><span class="category-index">02 / NETWORKS</span><span class="category-icon">⌘</span><h3>Networking</h3><p>Internet infrastructure, connected devices and DNS services.</p><span class="category-link">Explore category <b>↗</b></span></a>
+        <a class="category-card category-cloud" href="shop.html?category=cloud-security"><span class="category-index">03 / INFRASTRUCTURE</span><span class="category-icon">◈</span><h3>Cloud security</h3><p>Cloud infrastructure, web security and traffic management.</p><span class="category-link">Explore category <b>↗</b></span></a>
+      </div>
+    </section>
+
+    <section class="section workflow-section wrap" aria-labelledby="workflow-title">
+      <div class="workflow-panel">
+        <div class="workflow-intro">
+          <p class="eyebrow">THE AVENOR WORKFLOW</p>
+          <h2 id="workflow-title">From indicator to <span>understanding.</span></h2>
+          <p>Bring external intelligence and local AI-assisted analysis into one practical investigation flow. Every conclusion should remain traceable to its supporting evidence.</p>
+          <a class="text-link" href="intelligence.html">Open intelligence workspace <span>↗</span></a>
+        </div>
+        <div class="workflow-steps" aria-label="Investigation workflow">
+          <div class="workflow-step"><span>01</span><div><strong>Submit an indicator</strong><small>IP address, domain, URL or file hash</small></div></div>
+          <div class="workflow-connector" aria-hidden="true"></div>
+          <div class="workflow-step"><span>02</span><div><strong>Collect external evidence</strong><small>Query relevant configured intelligence sources</small></div></div>
+          <div class="workflow-connector" aria-hidden="true"></div>
+          <div class="workflow-step"><span>03</span><div><strong>Review the assessment</strong><small>Correlate findings, limitations and next steps</small></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section featured-section">
+      <div class="wrap">
+        <div class="section-heading">
+          <div><p class="eyebrow">A PLACE TO START</p><h2>Featured <span>APIs.</span></h2></div>
+          <a class="text-link" href="shop.html">View the full library <span>↗</span></a>
+        </div>
+        <div class="api-grid featured-grid" id="featured-apis" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="section wrap about-section" id="about">
+      <div class="about-panel">
+        <div class="about-mark">A<span>.</span></div>
+        <div><p class="eyebrow">WHY AVENOR</p><h2>Less searching.<br><span>More discovering.</span></h2></div>
+        <p class="about-copy">AVENOR is a practical workspace for discovering digital security tools and investigating technical indicators. It brings API discovery, network utilities and multi-source intelligence workflows together, while keeping provider evidence distinct from AI interpretation.</p>
+        <a class="button button-outline" href="shop.html">Explore the directory <span>↗</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-main"><a class="brand" href="index.html"><span class="brand-mark">A</span><span>AVENOR</span></a><p>Explore. Understand. Build.</p><nav aria-label="Footer navigation"><a href="index.html">Home</a><a href="shop.html">API Library</a><a href="intelligence.html">Intelligence</a><a href="#about">About</a></nav></div>
+    <div class="wrap footer-bottom"><span>A cybersecurity and digital intelligence API discovery platform.</span><span>© 2026 AVENOR. All rights reserved.</span></div>
+  </footer>
+  <link rel="stylesheet" href="css/login.css">
+  <script src="js/auth-ui.js" defer></script>
+</body>
+</html>
