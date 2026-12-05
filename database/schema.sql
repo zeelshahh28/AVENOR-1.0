@@ -1,5 +1,5 @@
 -- AVENOR private single-user workspace persistence schema.
--- server.js also creates this table automatically on first authenticated use.
+-- Apply this before migrations 001–010. Runtime application startup only validates schema presence.
 CREATE TABLE IF NOT EXISTS avenor_workspaces (
   user_email TEXT PRIMARY KEY,
   history JSONB NOT NULL DEFAULT '[]'::jsonb,

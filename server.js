@@ -7,6 +7,9 @@ const path = require('path');
 const net = require('net');
 const dns = require('dns').promises;
 const crypto = require('crypto');
+const { promisify } = require('util');
+const { isPublicAddress, safeEvidenceName, encryptSessionToken, decryptSessionToken } = require('./lib/security');
+const scryptAsync = promisify(crypto.scrypt);
 const fs = require('fs');
 const https = require('https');
 const { Pool } = require('pg');
@@ -41,37 +44,21 @@ const workspacePool = process.env.DATABASE_URL ? new Pool({
   connectionTimeoutMillis: 5000
 }) : null;
 let workspaceSchemaReady = null;
-if (workspacePool) workspacePool.on('error', error => console.error('PostgreSQL pool error:', error.message));
 async function ensureWorkspaceSchema() {
   if (!workspacePool) return false;
   if (!workspaceSchemaReady) workspaceSchemaReady = (async () => {
-    await workspacePool.query(`
-      CREATE TABLE IF NOT EXISTS avenor_users (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        email TEXT NOT NULL UNIQUE,
-        password_hash TEXT,
-        email_verified_at TIMESTAMPTZ,
-        account_type TEXT NOT NULL DEFAULT 'individual' CHECK (account_type IN ('individual','team')),
-        status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','suspended','pending')),
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      );
-      CREATE TABLE IF NOT EXISTS avenor_workspaces (
-        user_email TEXT PRIMARY KEY,
-        history JSONB NOT NULL DEFAULT '[]'::jsonb,
-        cases JSONB NOT NULL DEFAULT '[]'::jsonb,
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      );
-      ALTER TABLE avenor_workspaces ADD COLUMN IF NOT EXISTS owner_user_id UUID REFERENCES avenor_users(id);
-      ALTER TABLE avenor_workspaces ADD COLUMN IF NOT EXISTS organization_id UUID;
-      CREATE UNIQUE INDEX IF NOT EXISTS avenor_workspaces_owner_unique
-        ON avenor_workspaces(owner_user_id) WHERE owner_user_id IS NOT NULL AND organization_id IS NULL;
-      CREATE INDEX IF NOT EXISTS avenor_workspaces_org_idx ON avenor_workspaces(organization_id);
-    `);
+    const required = ['avenor_users','avenor_workspaces','avenor_organizations','avenor_memberships','avenor_invitations','avenor_sessions','avenor_cases','avenor_case_access','avenor_case_passwords','avenor_audit_logs','avenor_case_evidence','avenor_case_timeline','avenor_http_sessions','avenor_custom_integrations','avenor_case_files','avenor_case_reports','avenor_case_investigations'];
+    const result = await workspacePool.query(
+      `SELECT name, to_regclass('public.' || name) AS relation FROM unnest($1::text[]) AS name`, [required]
+    );
+    const missing = result.rows.filter(row => !row.relation).map(row => row.name);
+    if (missing.length) throw new Error(`Database migrations are incomplete. Missing tables: ${missing.join(', ')}. Apply migrations 001–011 in order.`);
     return true;
   })().catch(error => { workspaceSchemaReady = null; throw error; });
   return workspaceSchemaReady;
 }
+if (workspacePool) workspacePool.on('error', error => console.error('PostgreSQL pool error:', error.message));
+
 const SESSION_SECRET = process.env.AVENOR_SESSION_SECRET || '';
 
 // This build is intentionally restricted to a local, single-user workspace.
@@ -152,13 +139,13 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
-function passwordMatches(password, stored) {
+async function passwordMatches(password, stored) {
   if (typeof stored !== 'string' || !stored.startsWith('scrypt$')) return false;
   const parts = stored.split('$');
   if (parts.length !== 3) return false;
   const salt = Buffer.from(parts[1], 'hex');
   const expected = Buffer.from(parts[2], 'hex');
-  const actual = crypto.scryptSync(password, salt, expected.length);
+  const actual = await scryptAsync(password, salt, expected.length);
   return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
 }
 
@@ -210,8 +197,7 @@ function setAuthenticatedSession(req, user, tokens, callback, internalUserId) {
     req.session.userId = internalUserId || null;
     req.session.emailVerified = Boolean(user.email_confirmed_at || user.confirmed_at);
     req.session.authProvider = 'supabase';
-    req.session.supabaseAccessToken = tokens.access_token;
-    req.session.supabaseRefreshToken = tokens.refresh_token;
+    req.session.supabaseLogoutToken = encryptSessionToken(tokens.access_token, SESSION_SECRET);
     req.session.supabaseUserId = user.id;
     req.session.save(async saveError => {
       if (saveError) return callback(saveError);
@@ -272,7 +258,8 @@ app.post('/api/auth/register', rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, s
     await supabaseRequest(`signup?redirect_to=${encodeURIComponent(redirect)}`, { method: 'POST', body: JSON.stringify({ email, password }) });
     res.json({ ok: true, message: 'Account request received. Check your email for the verification link. You can sign in after confirming your address.' });
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    console.warn('Supabase registration request failed:', error.message);
+    res.status(503).json({ error: 'We could not process the registration request right now. If registration is available, check your email or try again later.' });
   }
 });
 app.get('/auth/confirm', async (req, res) => {
@@ -312,7 +299,7 @@ app.post('/api/auth/login', rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, stan
   const password = String(req.body?.password || '');
   const expectedEmail = String(process.env.AVENOR_ADMIN_EMAIL || '').trim().toLowerCase();
   const hash = process.env.AVENOR_ADMIN_PASSWORD_HASH || '';
-  if (!expectedEmail || !hash || !passwordMatches(password, hash) || email !== expectedEmail) {
+  if (!expectedEmail || !hash || !await passwordMatches(password, hash) || email !== expectedEmail) {
     return res.status(401).json({ error: 'Email or password is incorrect.' });
   }
   req.session.regenerate(err => {
@@ -327,8 +314,9 @@ app.post('/api/auth/logout', async (req, res, next) => {
     if (req.session?.authProvider === 'supabase' && workspacePool && req.session.userId) {
       await workspacePool.query('DELETE FROM avenor_sessions WHERE user_id=$1 AND session_hash=$2', [req.session.userId, sessionFingerprint(req.sessionID)]);
     }
-    if (req.session?.authProvider === 'supabase' && req.session.supabaseAccessToken) {
-      await supabaseRequest('logout', { method: 'POST', headers: { Authorization: `Bearer ${req.session.supabaseAccessToken}` }, body: '{}' });
+    if (req.session?.authProvider === 'supabase' && req.session.supabaseLogoutToken) {
+      const accessToken = decryptSessionToken(req.session.supabaseLogoutToken, SESSION_SECRET);
+      await supabaseRequest('logout', { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: '{}' });
     }
   } catch (error) { console.warn('Supabase sign-out notice:', error.message); }
   req.session.destroy(err => {
@@ -370,19 +358,19 @@ async function getActiveMembership(client, organizationId, userId) {
 function canManageOrganization(role) { return role === 'owner' || role === 'admin'; }
 
 function canWriteInvestigations(role) { return ['owner','admin','analyst'].includes(role); }
-function hashCasePassword(password) {
+async function hashCasePassword(password) {
   const salt = crypto.randomBytes(16);
-  const hash = crypto.scryptSync(password, salt, 64);
+  const hash = await scryptAsync(password, salt, 64);
   return `scrypt$${salt.toString('hex')}$${hash.toString('hex')}`;
 }
-function verifyCasePassword(password, stored) {
+async function verifyCasePassword(password, stored) {
   if (typeof password !== 'string' || typeof stored !== 'string' || !stored.startsWith('scrypt$')) return false;
   const parts = stored.split('$');
   if (parts.length !== 3) return false;
   const salt = Buffer.from(parts[1], 'hex');
   const expected = Buffer.from(parts[2], 'hex');
   if (expected.length !== 64 || salt.length !== 16) return false;
-  const actual = crypto.scryptSync(password, salt, 64);
+  const actual = await scryptAsync(password, salt, 64);
   return crypto.timingSafeEqual(expected, actual);
 }
 async function getCaseContext(client, caseId, userId) {
@@ -584,7 +572,7 @@ app.post('/api/organizations/:organizationId/cases', requireVerifiedSupabaseAcco
       const created=await client.query(`INSERT INTO avenor_cases (organization_id,name,created_by) VALUES ($1,$2,$3) RETURNING id,name,created_at`,[req.params.organizationId,name,req.session.userId]);
       const caseId=created.rows[0].id;
       await client.query(`INSERT INTO avenor_case_access (case_id,user_id,granted_by) VALUES ($1,$2,$2)`,[caseId,req.session.userId]);
-      await client.query(`INSERT INTO avenor_case_passwords (case_id,password_hash,changed_by) VALUES ($1,$2,$3)`,[caseId,hashCasePassword(password),req.session.userId]);
+      await client.query(`INSERT INTO avenor_case_passwords (case_id,password_hash,changed_by) VALUES ($1,$2,$3)`,[caseId,await hashCasePassword(password),req.session.userId]);
       await client.query(`INSERT INTO avenor_audit_logs (actor_user_id,organization_id,event_type,target_type,target_id) VALUES ($1,$2,'case.created','case',$3)`,[req.session.userId,req.params.organizationId,caseId]);
       await client.query('COMMIT'); res.status(201).json({case:created.rows[0]});
     } catch(error) { await client.query('ROLLBACK').catch(()=>{}); throw error; } finally { client.release(); }
@@ -649,7 +637,7 @@ app.post('/api/cases/:caseId/unlock', requireVerifiedSupabaseAccount, rateLimit(
     const grant=await workspacePool.query(`SELECT 1 FROM avenor_case_access WHERE case_id=$1 AND user_id=$2`,[req.params.caseId,req.session.userId]);
     if (!['owner','admin'].includes(context.role) && !grant.rowCount) return res.status(403).json({error:'You do not have permission to access this case.'});
     const row=await workspacePool.query(`SELECT password_hash FROM avenor_case_passwords WHERE case_id=$1`,[req.params.caseId]);
-    if (!row.rowCount || !verifyCasePassword(password,row.rows[0].password_hash)) return res.status(401).json({error:'Case password is incorrect.'});
+    if (!row.rowCount || !await verifyCasePassword(password,row.rows[0].password_hash)) return res.status(401).json({error:'Case password is incorrect.'});
     if (!req.session.unlockedCases) req.session.unlockedCases={};
     req.session.unlockedCases[req.params.caseId]=Date.now()+15*60*1000;
     req.session.save(error=>error?res.status(500).json({error:'Could not save case unlock.'}):res.json({ok:true,expiresIn:900}));
@@ -866,9 +854,6 @@ const ALLOWED_EVIDENCE_TYPES = new Map([
   ['application/pdf', '.pdf'], ['image/png', '.png'], ['image/jpeg', '.jpg'],
   ['image/webp', '.webp'], ['text/plain', '.txt'], ['text/csv', '.csv']
 ]);
-function safeEvidenceName(value) {
-  return path.basename(String(value || 'evidence').replace(/[\\/\\0]/g, '_')).replace(/[^a-zA-Z0-9._ -]/g, '_').slice(0, 120) || 'evidence';
-}
 function evidenceSignatureMatches(type, buffer) {
   if (type === 'application/pdf') return buffer.subarray(0, 5).toString() === '%PDF-';
   if (type === 'image/png') return buffer.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
@@ -982,7 +967,7 @@ app.get('/api/cases/:caseId/report', requireVerifiedSupabaseAccount, async (req,
     const escHtml=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     const rows=ev.rows.map(x=>`<tr><td>${escHtml(x.kind)}</td><td>${escHtml(x.title)}</td><td>${escHtml(x.value)}</td><td>${escHtml(x.notes)}</td><td>${new Date(x.created_at).toLocaleString()}</td></tr>`).join('');
     const events=tl.rows.map(x=>`<li><strong>${escHtml(x.event_type)}</strong> — ${escHtml(x.message)} <small>${new Date(x.created_at).toLocaleString()}</small></li>`).join('');
-    res.type('html').send(`<!doctype html><html><head><meta charset="utf-8"><title>AVENOR Case Report — ${escHtml(c.name)}</title><style>body{font:14px Arial,sans-serif;color:#172033;max-width:1100px;margin:40px auto;padding:0 24px}h1,h2{color:#12345a}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ccd5e0;padding:8px;text-align:left;overflow-wrap:anywhere}small{color:#667085}.print{float:right}@media print{.print{display:none}}</style></head><body><button class="print" onclick="window.print()">Print / Save as PDF</button><h1>AVENOR Investigation Report</h1><h2>${escHtml(c.name)}</h2><p>Status: ${escHtml(c.status||'Open')} · Severity: ${escHtml(c.severity||'Medium')}</p><h2>Evidence</h2><table><thead><tr><th>Type</th><th>Title</th><th>Value</th><th>Notes</th><th>Added</th></tr></thead><tbody>${rows||'<tr><td colspan="5">No evidence recorded.</td></tr>'}</tbody></table><h2>Investigation timeline</h2><ul>${events||'<li>No timeline entries.</li>'}</ul><p><small>Generated by AVENOR. Findings reflect information entered by authorized investigators; this report does not independently verify indicators.</small></p></body></html>`);
+    res.type('html').send(`<!doctype html><html><head><meta charset="utf-8"><title>AVENOR Case Report — ${escHtml(c.name)}</title><style>body{font:14px Arial,sans-serif;color:#172033;max-width:1100px;margin:40px auto;padding:0 24px}h1,h2{color:#12345a}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ccd5e0;padding:8px;text-align:left;overflow-wrap:anywhere}small{color:#667085}.print{float:right}@media print{.print{display:none}}</style></head><body><button class="print" id="print-report" type="button">Print / Save as PDF</button><script src="/js/report-print.js" defer></script><h1>AVENOR Investigation Report</h1><h2>${escHtml(c.name)}</h2><p>Status: ${escHtml(c.status||'Open')} · Severity: ${escHtml(c.severity||'Medium')}</p><h2>Evidence</h2><table><thead><tr><th>Type</th><th>Title</th><th>Value</th><th>Notes</th><th>Added</th></tr></thead><tbody>${rows||'<tr><td colspan="5">No evidence recorded.</td></tr>'}</tbody></table><h2>Investigation timeline</h2><ul>${events||'<li>No timeline entries.</li>'}</ul><p><small>Generated by AVENOR. Findings reflect information entered by authorized investigators; this report does not independently verify indicators.</small></p></body></html>`);
   }catch(e){console.error('Report export failed:',e.message);res.status(503).json({error:'Could not generate report.'});}
 });
 
@@ -992,7 +977,7 @@ app.patch('/api/cases/:caseId/password', requireVerifiedSupabaseAccount, async (
   try {
     const context=await getCaseContext(workspacePool,req.params.caseId,req.session.userId);
     if(!context || (context.organization_id && !canManageOrganization(context.role)) || (!context.organization_id && context.owner_user_id!==req.session.userId))return res.status(403).json({error:'Only the case owner or organization owner/admin can change this password.'});
-    await workspacePool.query(`INSERT INTO avenor_case_passwords (case_id,password_hash,changed_by) VALUES ($1,$2,$3) ON CONFLICT (case_id) DO UPDATE SET password_hash=EXCLUDED.password_hash,changed_by=EXCLUDED.changed_by,changed_at=NOW()`,[req.params.caseId,hashCasePassword(password),req.session.userId]);
+    await workspacePool.query(`INSERT INTO avenor_case_passwords (case_id,password_hash,changed_by) VALUES ($1,$2,$3) ON CONFLICT (case_id) DO UPDATE SET password_hash=EXCLUDED.password_hash,changed_by=EXCLUDED.changed_by,changed_at=NOW()`,[req.params.caseId,await hashCasePassword(password),req.session.userId]);
     if(req.session.unlockedCases) delete req.session.unlockedCases[req.params.caseId];
     await workspacePool.query(`INSERT INTO avenor_audit_logs (actor_user_id,organization_id,event_type,target_type,target_id) VALUES ($1,$2,'case.password_changed','case',$3)`,[req.session.userId,context.organization_id,req.params.caseId]);
     res.json({ok:true});
@@ -1290,35 +1275,12 @@ app.get('/api/dns', async (req, res) => {
   }
 });
 
-function isPublicAddress(address) {
-  if (net.isIPv4(address)) {
-    const [a, b, c] = address.split('.').map(Number);
-    // Conservative deny-list for private, loopback, link-local, shared, documentation,
-    // benchmarking, multicast and other non-routable/reserved IPv4 ranges.
-    if (a === 0 || a === 10 || a === 127 || a >= 224) return false;
-    if (a === 100 && b >= 64 && b <= 127) return false;
-    if (a === 169 && b === 254) return false;
-    if (a === 172 && b >= 16 && b <= 31) return false;
-    if (a === 192 && (b === 0 || b === 168)) return false;
-    if (a === 192 && b === 0 && c === 2) return false;
-    if (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) return false;
-    if (a === 203 && b === 0 && c === 113) return false;
-    return true;
-  }
-  if (net.isIPv6(address)) {
-    const value = address.toLowerCase();
-    // Only accept global-unicast 2000::/3. This also excludes loopback, link-local,
-    // unique-local, unspecified, multicast and IPv4-mapped IPv6 addresses.
-    return value.startsWith('2') || value.startsWith('3');
-  }
-  return false;
-}
-
-app.post('/api/network/diagnostics', async (req, res) => {
+app.post('/api/network/diagnostics', requireVerifiedSupabaseAccount, rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false }), async (req, res) => {
+  if (process.env.NETWORK_DIAGNOSTICS_ENABLED !== 'true') return res.status(404).json({ error: 'Network diagnostics are disabled on this AVENOR deployment.' });
   try {
     const domain = validatePublicDomain(req.body?.host);
     const port = Number(req.body?.port || 443);
-    const allowedPorts = new Set([22, 53, 80, 443, 3389, 8080, 8443]);
+    const allowedPorts = new Set([80, 443]);
     if (!allowedPorts.has(port)) return res.status(400).json({ error: 'Choose one of the supported diagnostic ports.' });
     const started = Date.now();
     const records = await dns.lookup(domain, { all: true, verbatim: true });
@@ -1675,7 +1637,14 @@ for (const [route, filename] of Object.entries(PAGE_ROUTES)) {
 app.get('*', requireAuth, (_req, res) => res.status(404).send('Page not found'));
 (async () => {
   await ensureWorkspaceSchema();
-  await workspacePool.query(`CREATE TABLE IF NOT EXISTS avenor_http_sessions (sid TEXT PRIMARY KEY, sess JSONB NOT NULL, expire TIMESTAMPTZ NOT NULL); CREATE INDEX IF NOT EXISTS avenor_http_sessions_expire_idx ON avenor_http_sessions(expire);`);
-  await workspacePool.query(`CREATE TABLE IF NOT EXISTS avenor_custom_integrations (id UUID PRIMARY KEY, owner_user_id UUID NOT NULL REFERENCES avenor_users(id) ON DELETE CASCADE, kind TEXT NOT NULL CHECK (kind IN ('ai','api')), config_ciphertext TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()); CREATE INDEX IF NOT EXISTS avenor_custom_integrations_owner_idx ON avenor_custom_integrations(owner_user_id,kind,created_at DESC); ALTER TABLE avenor_custom_integrations ENABLE ROW LEVEL SECURITY; ALTER TABLE avenor_http_sessions ENABLE ROW LEVEL SECURITY;`);
+  await workspacePool.query('DELETE FROM avenor_http_sessions WHERE expire <= NOW()');
+  await workspacePool.query('DELETE FROM avenor_sessions WHERE expires_at <= NOW()');
+  const sessionCleanup = setInterval(() => {
+    Promise.all([
+      workspacePool.query('DELETE FROM avenor_http_sessions WHERE expire <= NOW()'),
+      workspacePool.query('DELETE FROM avenor_sessions WHERE expires_at <= NOW()')
+    ]).catch(error => console.error('Expired session cleanup failed:', error.message));
+  }, 15 * 60 * 1000);
+  sessionCleanup.unref();
   app.listen(PORT, HOST, () => console.log(`AVENOR is running at http://${HOST}:${PORT}`));
 })().catch(error => { console.error('AVENOR startup failed:', error.message); process.exit(1); });

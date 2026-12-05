@@ -19,7 +19,7 @@ AVENOR is a cybersecurity intelligence and digital investigation workspace. It i
 ### Network Intelligence Lab
 - IPv4 subnet calculator.
 - Public DNS record lookup through Cloudflare DNS-over-HTTPS.
-- Restricted TCP connectivity checks against public hostnames and a limited set of common ports.
+- Optional, rate-limited TCP connectivity checks against public hostnames on ports 80 and 443. This endpoint is disabled by default (`NETWORK_DIAGNOSTICS_ENABLED=false`).
 - Browser-local classic PCAP analysis for supported Ethernet and raw IPv4 captures.
 - TCP three-way handshake and OSI model learning tools.
 
@@ -73,10 +73,11 @@ Use Node.js 20 or newer.
    - `SUPABASE_CA_CERT_PATH`
    - a unique `AVENOR_SESSION_SECRET`
    - a unique `AVENOR_ENCRYPTION_KEY`
+   - keep `NETWORK_DIAGNOSTICS_ENABLED=false` unless you have reviewed and intentionally enabled the restricted diagnostics feature
 
    Generate independent secrets; do not reuse one secret for both purposes. The encryption key must be backed up securely because losing it makes saved custom integration credentials unreadable.
 
-5. Apply the database migrations in order, but **only those that have not already been applied**. Back up the database first. The migration files are in `database/migrations/` and are numbered `001` through `010`.
+5. Back up the database, then apply the migrations in `database/migrations/` in numeric order (`001` through `011`), but **only those that have not already been applied**. Migration `001` creates the baseline workspace table; the app validates the migrated schema at startup and does not create application tables at runtime. Migration `011` invalidates old sessions that stored plaintext Supabase tokens, so users must sign in again after applying it.
 
 6. Start the application:
 
@@ -86,7 +87,7 @@ Use Node.js 20 or newer.
 
 7. Open `http://127.0.0.1:3000`.
 
-The server intentionally binds to localhost. Do not change `HOST` or remove the host guard to expose the application to a LAN or the public internet.
+The server intentionally binds to localhost. Do not change `HOST` or remove the host guard to expose the application to a LAN or the public internet. The Supabase access token retained for upstream logout is encrypted using a key derived from `AVENOR_SESSION_SECRET`; refresh tokens are not persisted in AVENOR sessions. Expired session rows are periodically removed.
 
 ## Optional intelligence provider credentials
 
@@ -123,7 +124,7 @@ npm run security-check
 
 - `npm test` runs the repository's automated regression tests.
 - `npm run syntax-check` checks the JavaScript source for syntax errors.
-- `npm run security-check` performs a configuration/schema smoke check. It requires the private runtime configuration and database to be available.
+- `npm run security-check` performs a configuration/schema smoke check. It requires the private runtime configuration and database to be available. `npm audit --omit=dev` checks production dependency advisories.
 
 Passing these checks does not prove tenant isolation, live Supabase behavior, end-to-end correctness or production security.
 
@@ -140,4 +141,13 @@ Before any public deployment or handling of real customer evidence:
 7. Perform independent security testing, including authorization, CSRF, SSRF/egress, rate-limit and dependency reviews.
 8. Replace the localhost-only development boundary only as part of a reviewed production deployment design.
 
+The supplied Supabase CA certificate path defaults to `database/prod-ca-2021.crt`; if you use another certificate, download the project CA certificate from Supabase Database SSL settings and set `SUPABASE_CA_CERT_PATH` to its local path. Do not disable certificate verification.
+
 AVENOR's AI summaries and threat-intelligence results are investigative assistance, not a definitive verdict. A missing provider record is not proof that an indicator is safe. Use AVENOR only for lawful, authorised defensive research.
+
+## Project documentation
+
+- [Current implementation status](CURRENT-STATUS.md)
+- [Source audits](docs/audits/)
+- [Historical phase and release notes](docs/history/)
+- [Operational and evidence-storage notes](docs/operations/)

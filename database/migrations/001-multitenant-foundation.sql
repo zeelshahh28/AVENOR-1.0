@@ -3,6 +3,14 @@
 -- Run this in Supabase SQL Editor while signed in as the project owner.
 BEGIN;
 
+-- Ensure the base private workspace table exists before later migrations add ownership.
+CREATE TABLE IF NOT EXISTS avenor_workspaces (
+  user_email TEXT PRIMARY KEY,
+  history JSONB NOT NULL DEFAULT '[]'::jsonb,
+  cases JSONB NOT NULL DEFAULT '[]'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS avenor_users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   email TEXT NOT NULL UNIQUE,
